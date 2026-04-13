@@ -2,14 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Categorie extends Model
 {
-    protected $fillable = ['slug', 'label', 'svgIcon', 'couleur'];
+    use HasFactory;
 
-    public function ingredients()
+    protected $guarded = [];
+
+    public function recipes()
     {
-        return $this->hasMany(Ingredient::class, 'categorie_id');
+        return $this->hasMany(Recipe::class);
     }
 }
