@@ -1,10 +1,10 @@
-// app/Http/Controllers/Api/HomeController.php
 <?php
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Recette;
+use App\Models\Recipe;
 
 class HomeController extends Controller
 {
@@ -20,7 +20,7 @@ class HomeController extends Controller
             : [];
 
         // Recettes avec % de compatibilité
-        $recettes = Recette::with('ingredients')
+        $recettes = Recipe::with('ingredients')
             ->get()
             ->map(function ($recette) use ($ingredientIds) {
                 $total     = $recette->ingredients->count();
@@ -48,7 +48,7 @@ class HomeController extends Controller
         return response()->json([
             'stats' => [
                 'nb_ingredients' => count($ingredientIds),
-                'nb_recettes'    => Recette::count(),
+                'nb_recettes'    => Recipe::count(),
             ],
             'recettes' => $recettes,
         ]);
