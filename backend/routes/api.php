@@ -9,6 +9,9 @@ use App\Http\Controllers\IngredientController;
 use App\Http\Controllers\Api\HomeController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\RecetteController;
+use App\Http\Controllers\Api\AdminAuthController;
+use App\Http\Controllers\Api\AdminRecetteController;
+
 /*
 |--------------------------------------------------------------------------
 | API Routes
@@ -60,4 +63,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/favorites/{recette_id}',  [FavoriteController::class, 'store']);
     Route::delete('/favorites/{recette_id}', [FavoriteController::class, 'destroy']);
     Route::get('/favorites/{recette_id}/check', [FavoriteController::class, 'check']);
+});
+
+
+// ── Auth admin ────────────────────────────────────────────────────────────────
+Route::post('/admin/login', [AdminAuthController::class, 'login']);
+ 
+// ── Routes admin protégées (SCRUM-140) ───────────────────────────────────────
+Route::middleware('is_admin')->prefix('admin')->group(function () {
+    Route::get('/recettes',         [AdminRecetteController::class, 'index']);
+    Route::post('/recettes',        [AdminRecetteController::class, 'store']);
+    Route::post('/recettes/{id}',   [AdminRecetteController::class, 'update']);
+    Route::delete('/recettes/{id}', [AdminRecetteController::class, 'destroy']);
 });

@@ -10,11 +10,16 @@ class Recette extends Model
     use HasFactory;
 
     protected $fillable = [
-        'nom',
-        'niveau_difficulte',
-        'temps_preparation',
-        'image_url',
-    ];
+    'nom',
+    'description',
+    'niveauDifficulte',
+    'tempsPreparation',
+    'tempsCuisson',
+    'origineCulinaires',
+    'instructions',
+    'image_url',
+    'administrateur_id'
+];
 
     public function ingredients()
     {
