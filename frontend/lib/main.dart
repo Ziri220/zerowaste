@@ -3,9 +3,12 @@ import 'package:frontend/services/auth_screen.dart';
 
 import 'screens/home/home_screen.dart';
 import 'screens/frigo/mon_frigo_screen.dart';
+import 'screens/frigo/affiner_recherche_screen.dart'; // ← nouveau
 import 'screens/recettes/recettes_list_screen.dart';
 import 'screens/profil/profil_screen.dart';
 import 'core/theme/colors.dart';
+import 'models/recette.dart';
+import 'screens/recettes/nutrition_screen.dart'; // ajouter cet import
 
 void main() => runApp(const ZeroWasteApp());
 
@@ -35,6 +38,22 @@ class ZeroWasteApp extends StatelessWidget {
         '/frigo':    (_) => const MonFrigoScreen(),
         '/recettes': (_) => const RecettesListScreen(),
         '/profil':   (_) => const ProfilScreen(),
+       // ← Ajouter cette route
+  '/recettes/nutrition': (context) {
+    final recette = ModalRoute.of(context)!.settings.arguments as Recette;
+    return NutritionScreen(recette: recette);
+  },
+  // ── Affiner la recherche ───────────────────────────────────────────
+        // Note : utilisé en fallback. La navigation normale se fait via
+        // Navigator.push() depuis MonFrigoScreen (selectedIngredients requis).
+        '/affiner': (context) {
+          final args = ModalRoute.of(context)!.settings.arguments;
+          if (args is List) {
+            // pas d'ingrédients à passer ici via route nommée — rediriger
+            return const MonFrigoScreen();
+          }
+          return const MonFrigoScreen();
+        },
       },
     );
   }

@@ -200,6 +200,7 @@ class _RecetteDetailScreenState extends State<RecetteDetailScreen> {
   // ── Carte nutrition ─────────────────────────────────────────────────────────
 
   Widget _buildNutritionCard() {
+    
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(

@@ -1,7 +1,5 @@
-// lib/widgets/ingredient_card.dart
 import 'package:flutter/material.dart';
 import '../models/ingredient.dart';
-import '../core/theme/colors.dart';
 
 class IngredientCard extends StatelessWidget {
   final Ingredient ingredient;
@@ -13,27 +11,26 @@ class IngredientCard extends StatelessWidget {
     required this.onTap,
   });
 
-  // Vérifie si c'est une URL (PNG/JPG depuis flaticon) ou du code SVG
-  bool get _isUrl {
-    final icon = ingredient.svgIcon ?? '';
-    return icon.startsWith('http://') || icon.startsWith('https://');
-  }
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
-          color: ingredient.selectionne ? ZWColors.orangeLight : Colors.white,
+          color: ingredient.selectionne
+              ? (ingredient.couleur?.withOpacity(0.15) ?? Colors.orange.withOpacity(0.15))
+              : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: ingredient.selectionne ? ZWColors.orange : Colors.transparent,
+            color: ingredient.selectionne
+                ? (ingredient.couleur ?? Colors.orange)
+                : Colors.transparent,
             width: 2,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withOpacity(0.06),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -44,22 +41,21 @@ class IngredientCard extends StatelessWidget {
           children: [
             _buildIcon(),
             const SizedBox(height: 8),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                ingredient.nom,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: ingredient.selectionne
-                      ? FontWeight.w700
-                      : FontWeight.w500,
-                  color: ZWColors.brunFonce,
-                ),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+            Text(
+              ingredient.nom,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: ingredient.selectionne
+                    ? FontWeight.bold
+                    : FontWeight.normal,
+                color: const Color(0xFF3E2723),
               ),
             ),
+            if (ingredient.selectionne)
+              const Icon(Icons.check_circle, color: Colors.orange, size: 16),
           ],
         ),
       ),
@@ -67,67 +63,33 @@ class IngredientCard extends StatelessWidget {
   }
 
   Widget _buildIcon() {
-    if (ingredient.svgIcon == null || ingredient.svgIcon!.isEmpty) {
-      // Pas d'icône → emoji générique selon le nom
-      return Text(
-        _emojiForIngredient(ingredient.nom),
-        style: const TextStyle(fontSize: 30),
-      );
-    }
+    final icon = ingredient.svgIcon;
 
-    if (_isUrl) {
-      // URL PNG/JPG (flaticon) → Image.network avec colorFilter si sélectionné
-      return ColorFiltered(
-        colorFilter: ingredient.selectionne
-            ? const ColorFilter.mode(ZWColors.orange, BlendMode.srcIn)
-            : const ColorFilter.mode(Colors.transparent, BlendMode.dst),
-        child: Image.network(
-          ingredient.svgIcon!,
-          width: 36,
-          height: 36,
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => Text(
-            _emojiForIngredient(ingredient.nom),
-            style: const TextStyle(fontSize: 30),
-          ),
-          loadingBuilder: (_, child, progress) => progress == null
-              ? child
-              : SizedBox(
-            width: 36,
-            height: 36,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: ZWColors.orange.withOpacity(0.4),
-            ),
-          ),
+    if (icon != null && icon.startsWith('http')) {
+      return Image.network(
+        icon,
+        width: 48,
+        height: 48,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => Icon(
+          Icons.fastfood,
+          size: 40,
+          color: ingredient.couleur ?? Colors.grey,
         ),
       );
     }
 
-    // Code SVG raw → fallback emoji (ne devrait plus arriver avec flaticon)
-    return Text(
-      _emojiForIngredient(ingredient.nom),
-      style: const TextStyle(fontSize: 30),
+    return CircleAvatar(
+      backgroundColor: ingredient.couleur ?? Colors.grey.shade300,
+      radius: 24,
+      child: Text(
+        ingredient.nom[0].toUpperCase(),
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: 18,
+        ),
+      ),
     );
-  }
-
-  // Emoji de fallback si l'image ne charge pas
-  String _emojiForIngredient(String nom) {
-    final n = nom.toLowerCase();
-    if (n.contains('tomate'))     return '🍅';
-    if (n.contains('oignon'))     return '🧅';
-    if (n.contains('carotte'))    return '🥕';
-    if (n.contains('courgette'))  return '🥒';
-    if (n.contains('pomme'))      return '🥔';
-    if (n.contains('poivron'))    return '🫑';
-    if (n.contains('aubergine'))  return '🍆';
-    if (n.contains('poulet'))     return '🍗';
-    if (n.contains('bœuf') || n.contains('boeuf')) return '🥩';
-    if (n.contains('œuf') || n.contains('oeuf'))   return '🥚';
-    if (n.contains('thon'))       return '🐟';
-    if (n.contains('lentille'))   return '🫘';
-    if (n.contains('pois'))       return '🫛';
-    if (n.contains('cumin') || n.contains('paprika') || n.contains('curcuma') || n.contains('coriandre')) return '🌿';
-    return '🥗';
   }
 }
