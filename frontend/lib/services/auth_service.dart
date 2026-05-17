@@ -49,14 +49,20 @@ static const String _baseUrl = 'https://eternity-rehire-sanitary.ngrok-free.dev/
     final token = prefs.getString('access_token');
 
     if (token != null) {
-      await http.post(
-        Uri.parse('$_baseUrl/logout'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $token',
-        },
-      );
-      await prefs.remove('access_token');
+      try {
+        await http.post(
+          Uri.parse('$_baseUrl/auth/logout'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+        );
+      } catch (e) {
+        // network error, continue anyway
+      } finally {
+        await prefs.remove('access_token');
+      }
     }
   }
 

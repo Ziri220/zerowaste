@@ -4,6 +4,7 @@ import '../../widgets/bottom_nav_bar.dart';
 import 'settings_screen.dart';
 import '../admin/recipe_form_screen.dart';
 import '../../services/admin_recette_service.dart';
+import '../../services/auth_service.dart';
 
 class ProfilScreen extends StatelessWidget {
   const ProfilScreen({super.key});
@@ -91,8 +92,15 @@ class ProfilScreen extends StatelessWidget {
               // ──────────────────────────────────────────────────────────
 
               const SizedBox(height: 20),
-              _profileOption(context, Icons.logout, 'Déconnexion', () {},
-                  isLogout: true),
+              _profileOption(context, Icons.logout, 'Déconnexion', () async {
+                final authService = AuthService();
+                await authService.logout();
+                if (context.mounted) {
+                  Navigator.of(
+                    context,
+                  ).pushNamedAndRemoveUntil('/login', (route) => false);
+                }
+              }, isLogout: true),
             ],
           ),
         ),
