@@ -31,7 +31,7 @@ class ZeroWasteApp extends StatelessWidget {
       initialRoute: '/login',
       routes: {
         '/login':    (_) => const AuthScreen(),
-        '/home':     (_) => const HomeScreen(), // <-- CHANGEZ CECI (était AuthScreen)
+        '/home':     (_) => const HomeScreen(),
         '/frigo':    (_) => const MonFrigoScreen(),
         '/recettes': (_) => const RecettesListScreen(),
         '/profil':   (_) => const ProfilScreen(),

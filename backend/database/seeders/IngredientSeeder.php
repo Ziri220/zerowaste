@@ -17,7 +17,7 @@ class IngredientSeeder extends Seeder
                 'categorie' => 'legumes',
                 'nom'       => 'Tomates',
                 'couleur'   => '#E53935',
-                'svgIcon'   => '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="13" r="9" fill="currentColor"/><path d="M12 4v4M9 5l1.5 3M15 5l-1.5 3" stroke="#2E7D32" stroke-width="1.8" stroke-linecap="round"/></svg>',
+                'svgIcon'   => '<svg viewBox="0 0 24 24" xmlns="https://cdn-icons-png.flaticon.com/512/11737/11737826.png"><circle cx="12" cy="13" r="9" fill="currentColor"/><path d="M12 4v4M9 5l1.5 3M15 5l-1.5 3" stroke="#2E7D32" stroke-width="1.8" stroke-linecap="round"/></svg>',
             ],
             [
                 'categorie' => 'legumes',

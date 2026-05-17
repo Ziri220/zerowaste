@@ -42,6 +42,12 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        'admin' => [
+        'driver' => 'token', // ou 'session' / 'sanctum' selon votre architecture
+        'provider' => 'administrateurs',
+        'hash' => false,
+        ],
     ],
 
     /*
@@ -67,6 +73,10 @@ return [
             'model' => env('AUTH_MODEL', User::class),
         ],
 
+        'administrateurs' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\Administrateur::class,
+        ],
         // 'users' => [
         //     'driver' => 'database',
         //     'table' => 'users',
