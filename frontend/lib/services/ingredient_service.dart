@@ -12,7 +12,7 @@ import '../models/intervalle_temps.dart';
 
 class IngredientService {
   static const String _base =
-      'https://eternity-rehire-sanitary.ngrok-free.dev/api';
+      'https://hurry-unbend-eradicate.ngrok-free.dev/api';
 
   // ── Ingrédients ───────────────────────────────────────────────────────────
 

@@ -1,13 +1,5 @@
 // lib/screens/recettes/recettes_list_screen.dart
-//
-// MODIFICATIONS :
-//   • Les arguments passés depuis AffinerRechercheScreen sont maintenant un
-//     Map<String,dynamic> (et non plus une simple List<int>).
-//   • On extrait ingredient_ids, nombre_personnes, intervalle_temps_id,
-//     quantites_frigo depuis ce Map.
-//   • On affiche un bandeau récapitulatif (personnes + intervalle) en mode
-//     suggestion.
-//   • L'appel API passe par fetchSuggestionsRaw() avec les nouveaux champs.
+// MODIFICATION : passe _nombrePersonnes à RecetteDetailScreen
 
 import 'package:flutter/material.dart';
 import '../../core/theme/colors.dart';
@@ -39,15 +31,12 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
 
   // ── Données de suggestion ─────────────────────────────────────────────────
   bool _isSuggestionMode = false;
-  List<int> _ingredientIds = [];
-  int _nombrePersonnes = 2;
+  int _nombrePersonnes = 4;
   int? _intervalleTempsId;
-  Map<int, double> _quantitesFrigo = {};
   String _intervalleLibelle = 'Peu importe';
+  List<Map<String, dynamic>> _ingredientsPayload = [];
 
   // ── Init ──────────────────────────────────────────────────────────────────
-
-  List<Map<String, dynamic>> _ingredientsPayload = [];
 
   @override
   void initState() {
@@ -58,35 +47,20 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
       if (args is Map<String, dynamic>) {
         setState(() {
           _ingredientsPayload = List<Map<String, dynamic>>.from(args['ingredients'] ?? []);
-          _nombrePersonnes  = (args['nombre_personnes'] as int?) ?? 2;
-          _intervalleTempsId = args['intervalle_temps_id'] as int?;
-          _intervalleLibelle = (args['intervalle_libelle'] as String?) ?? 'Peu importe';
-          _isSuggestionMode = _ingredientsPayload.isNotEmpty;
+          _nombrePersonnes    = (args['nombre_personnes'] as int?) ?? 4;
+          _intervalleTempsId  = args['intervalle_temps_id'] as int?;
+          _intervalleLibelle  = (args['intervalle_libelle'] as String?) ?? 'Peu importe';
+          _isSuggestionMode   = _ingredientsPayload.isNotEmpty;
         });
       } else if (args is List<int> && args.isNotEmpty) {
-        // ── Ancien format (compatibilité) ─────────────────────────────────
         setState(() {
-          _ingredientIds    = args;
-          _isSuggestionMode = true;
+          _ingredientsPayload = args.map((id) => {'id': id}).toList();
+          _isSuggestionMode   = true;
         });
       }
 
       _load();
     });
-  }
-
-  /// Convertit la map brute  { int_id: double_valeur }  en Map<int, double>
-  Map<int, double> _parseQuantitesFrigo(dynamic raw) {
-    if (raw == null) return {};
-    if (raw is Map) {
-      return {
-        for (final e in raw.entries)
-          (e.key is int ? e.key as int : int.tryParse(e.key.toString()) ?? 0):
-          (e.value is double ? e.value as double
-              : (e.value as num).toDouble()),
-      };
-    }
-    return {};
   }
 
   @override
@@ -108,8 +82,8 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
 
       if (_isSuggestionMode && _ingredientsPayload.isNotEmpty) {
         final response = await IngredientService().fetchSuggestionsRaw(
-          ingredients:      _ingredientsPayload,
-          nombrePersonnes:  _nombrePersonnes,
+          ingredients:       _ingredientsPayload,
+          nombrePersonnes:   _nombrePersonnes,
           intervalleTempsId: _intervalleTempsId,
         );
 
@@ -119,8 +93,7 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
             .toList();
       } else {
         recettes = await _service.fetchRecettes(
-          search: _searchCtrl.text.trim().isEmpty
-              ? null : _searchCtrl.text.trim(),
+          search: _searchCtrl.text.trim().isEmpty ? null : _searchCtrl.text.trim(),
           difficulte: _selectedDifficulte,
         );
       }
@@ -140,9 +113,7 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
   void _onSearchChanged(String _) => _load();
 
   void _onDifficulteSelected(String niveau) {
-    setState(() {
-      _selectedDifficulte = niveau == 'Tous' ? null : niveau;
-    });
+    setState(() => _selectedDifficulte = niveau == 'Tous' ? null : niveau);
     _load();
   }
 
@@ -150,7 +121,11 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-          builder: (_) => RecetteDetailScreen(recetteId: recette.id)),
+        builder: (_) => RecetteDetailScreen(
+          recetteId: recette.id,
+          nombrePersonnesInitial: recette.nombrePersonnes, // ← transmis
+        ),
+      ),
     );
   }
 
@@ -165,7 +140,6 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(),
-            // Bandeau récapitulatif visible uniquement en mode suggestion
             if (_isSuggestionMode) _buildSuggestionBanner(),
             _buildSearchBar(),
             _buildDifficulteFilter(),
@@ -178,7 +152,7 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
     );
   }
 
-  // ── Bandeau de contexte (nouveau) ─────────────────────────────────────────
+  // ── Bandeau récapitulatif ─────────────────────────────────────────────────
 
   Widget _buildSuggestionBanner() {
     return Container(
@@ -191,25 +165,15 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.tune_rounded,
-              color: ZWColors.orange, size: 16),
+          const Icon(Icons.tune_rounded, color: ZWColors.orange, size: 16),
           const SizedBox(width: 8),
           Expanded(
             child: Wrap(
               spacing: 8,
               children: [
-                _BannerChip(
-                  icon: Icons.people_alt_outlined,
-                  label: '$_nombrePersonnes pers.',
-                ),
-                _BannerChip(
-                  icon: Icons.access_time_rounded,
-                  label: _intervalleLibelle,
-                ),
-                _BannerChip(
-                  icon: Icons.kitchen_outlined,
-                  label: '${_ingredientsPayload.length} ingr.',
-                ),
+                _BannerChip(icon: Icons.people_alt_outlined, label: '$_nombrePersonnes pers.'),
+                _BannerChip(icon: Icons.access_time_rounded, label: _intervalleLibelle),
+                _BannerChip(icon: Icons.kitchen_outlined, label: '${_ingredientsPayload.length} ingr.'),
               ],
             ),
           ),
@@ -237,8 +201,7 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
           const Spacer(),
           IconButton(
             onPressed: _load,
-            icon: const Icon(Icons.tune_rounded,
-                color: ZWColors.orange, size: 26),
+            icon: const Icon(Icons.tune_rounded, color: ZWColors.orange, size: 26),
             tooltip: 'Filtres',
           ),
         ],
@@ -255,14 +218,11 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
         style: const TextStyle(fontSize: 14, color: ZWColors.brunFonce),
         decoration: InputDecoration(
           hintText: 'Rechercher une recette...',
-          hintStyle:
-              const TextStyle(color: ZWColors.taupe, fontSize: 14),
-          prefixIcon: const Icon(Icons.search_rounded,
-              color: ZWColors.taupe, size: 20),
+          hintStyle: const TextStyle(color: ZWColors.taupe, fontSize: 14),
+          prefixIcon: const Icon(Icons.search_rounded, color: ZWColors.taupe, size: 20),
           suffixIcon: _searchCtrl.text.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.close_rounded,
-                      color: ZWColors.taupe, size: 18),
+                  icon: const Icon(Icons.close_rounded, color: ZWColors.taupe, size: 18),
                   onPressed: () {
                     _searchCtrl.clear();
                     _load();
@@ -273,15 +233,12 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
           fillColor: Colors.white,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
           border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none),
+              borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
           enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(14),
-              borderSide: BorderSide.none),
+              borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
           focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide:
-                  const BorderSide(color: ZWColors.orange, width: 1.5)),
+              borderSide: const BorderSide(color: ZWColors.orange, width: 1.5)),
         ),
       ),
     );
@@ -297,15 +254,13 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final niveau = _niveaux[index];
-          final isSelected =
-              (niveau == 'Tous' && _selectedDifficulte == null) ||
-                  niveau == _selectedDifficulte;
+          final isSelected = (niveau == 'Tous' && _selectedDifficulte == null) ||
+              niveau == _selectedDifficulte;
           return GestureDetector(
             onTap: () => _onDifficulteSelected(niveau),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 18, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
               decoration: BoxDecoration(
                 color: isSelected ? ZWColors.orange : Colors.white,
                 borderRadius: BorderRadius.circular(20),
@@ -337,8 +292,7 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
-          child: CircularProgressIndicator(color: ZWColors.orange));
+      return const Center(child: CircularProgressIndicator(color: ZWColors.orange));
     }
     if (_error != null) return _buildError();
     if (_recettes.isEmpty) return _buildEmpty();
@@ -352,19 +306,16 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
             decoration: BoxDecoration(
               color: ZWColors.orange.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                  color: ZWColors.orange.withOpacity(0.3)),
+              border: Border.all(color: ZWColors.orange.withOpacity(0.3)),
             ),
             child: const Row(
               children: [
-                Icon(Icons.info_outline,
-                    color: ZWColors.orange, size: 20),
+                Icon(Icons.info_outline, color: ZWColors.orange, size: 20),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     'Aucune recette exacte trouvée. Voici les recettes les plus proches !',
-                    style: TextStyle(
-                        color: ZWColors.orange, fontSize: 13),
+                    style: TextStyle(color: ZWColors.orange, fontSize: 13),
                   ),
                 ),
               ],
@@ -395,15 +346,11 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.wifi_off_rounded,
-                size: 48, color: ZWColors.taupe),
+            const Icon(Icons.wifi_off_rounded, size: 48, color: ZWColors.taupe),
             const SizedBox(height: 12),
             const Text(
               'Impossible de charger les recettes',
-              style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: ZWColors.brunFonce),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: ZWColors.brunFonce),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
@@ -411,8 +358,7 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
               onPressed: _load,
               icon: const Icon(Icons.refresh_rounded, size: 18),
               label: const Text('Réessayer'),
-              style: TextButton.styleFrom(
-                  foregroundColor: ZWColors.orange),
+              style: TextButton.styleFrom(foregroundColor: ZWColors.orange),
             ),
           ],
         ),
@@ -428,15 +374,12 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.restaurant_menu_rounded,
-                size: 56,
-                color: ZWColors.taupe.withOpacity(0.4)),
+                size: 56, color: ZWColors.taupe.withOpacity(0.4)),
             const SizedBox(height: 16),
             const Text(
               'Aucune recette trouvée',
               style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: ZWColors.brunFonce),
+                  fontSize: 16, fontWeight: FontWeight.w600, color: ZWColors.brunFonce),
             ),
             const SizedBox(height: 6),
             const Text(
@@ -451,14 +394,11 @@ class _RecettesListScreenState extends State<RecettesListScreen> {
   }
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// Widget puce de résumé dans le bandeau
-// ═══════════════════════════════════════════════════════════════════════════
+// ── Puce bandeau ──────────────────────────────────────────────────────────────
 
 class _BannerChip extends StatelessWidget {
   final IconData icon;
   final String label;
-
   const _BannerChip({required this.icon, required this.label});
 
   @override
@@ -471,9 +411,7 @@ class _BannerChip extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: ZWColors.brunFonce),
+              fontSize: 12, fontWeight: FontWeight.w600, color: ZWColors.brunFonce),
         ),
       ],
     );

@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AdminRecetteService {
-  static const String _base = 'http://10.0.2.2:8000/api/admin';
+  static const String _base = 'https://hurry-unbend-eradicate.ngrok-free.dev/api/admin';
 
   Future<String?> get _token async {
     final prefs = await SharedPreferences.getInstance();
@@ -21,7 +21,7 @@ class AdminRecetteService {
   // POST /api/admin/login
   static Future<Map<String, dynamic>> login(String email, String password) async {
     final response = await http.post(
-      Uri.parse('http://10.0.2.2:8000/api/admin/login'),
+      Uri.parse('https://hurry-unbend-eradicate.ngrok-free.dev/api/admin/login'),
       headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
       body: jsonEncode({'email': email, 'password': password}),
     );
